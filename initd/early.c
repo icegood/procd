@@ -53,8 +53,24 @@ early_console(const char *dev)
 }
 
 static void
+build_tmp_mount_opts(char *out, size_t out_len)
+{
+	char extra_tmpfs[32];
+
+	size_t len = (size_t) snprintf(out, out_len, "mode=01777");
+
+	if (!get_cmdline_val("extra_tmpfs", extra_tmpfs, sizeof(extra_tmpfs)))
+		return;
+
+	if (len < out_len)
+		snprintf(out + len, out_len - len, ",%s", extra_tmpfs);
+}
+
+static void
 early_mounts(void)
 {
+	char tmpfs_args[32];
+
 	unsigned int oldumask = umask(0);
 
 	if (!is_container()) {
@@ -71,8 +87,9 @@ early_mounts(void)
 	}
 
 	early_console("/dev/console");
+	build_tmp_mount_opts(tmpfs_args, sizeof(tmpfs_args));
 
-	mount("tmpfs", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV | MS_NOATIME, "mode=01777,size=8M");
+	mount("tmpfs", "/tmp", "tmpfs", MS_NOSUID | MS_NODEV | MS_NOATIME, tmpfs_args);
 	mkdir("/tmp/shm", 01777);
 
 	mkdir("/tmp/run", 0755);
